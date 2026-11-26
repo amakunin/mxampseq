@@ -35,7 +35,12 @@ workflow SAVONT_CONSENSUS {
             def ids_for_export = sorted.collect { meta, _read -> meta.id }.join(' ')
 
             [
-                [id: "pooled_${target}", target: target, savont_mode: 'pooled'],
+                [
+                    id: "pooled_${target}",
+                    target: target,
+                    savont_mode: 'pooled',
+                    savont_params: metas[0].savont_params ?: ''
+                ],
                 target_reads,
                 "ID\t${ids}",
                 ids_for_export,
@@ -81,23 +86,23 @@ workflow SAVONT_CONSENSUS {
     def savont_export_input = ch_asv_by_mode.pooled.mix(ch_independent_export)
     SAVONT_EXPORT(savont_export_input)
 
-    def ch_stats_by_mode = SAVONT_ASV.out.stats.branch {
-        meta, _stats ->
-            pooled:      meta.savont_mode == 'pooled'
-            independent: meta.savont_mode == 'independent'
-    }
+    // def ch_stats_by_mode = SAVONT_ASV.out.stats.branch {
+    //     meta, _stats ->
+    //         pooled:      meta.savont_mode == 'pooled'
+    //         independent: meta.savont_mode == 'independent'
+    // }
 
-    def ch_independent_stats = ch_stats_by_mode.independent
-        .collectFile(keepHeader: true, sort: true, cache: true, newLine: true) { item ->
-            [ "savont_stats_${item[0].target}.tsv", item[1] ]
-        }
+    // def ch_independent_stats = ch_stats_by_mode.independent
+    //     .collectFile(keepHeader: true, sort: true, cache: true, newLine: true) { item ->
+    //         [ "savont_stats_${item[0].target}.tsv", item[1] ]
+    //     }
 
-    def ch_stats_savont = ch_stats_by_mode.pooled
-        .map { _meta, stats -> stats }
-        .mix(ch_independent_stats)
+    // def ch_stats_savont = ch_stats_by_mode.pooled
+    //     .map { _meta, stats -> stats }
+    //     .mix(ch_independent_stats)
 
     emit:
     asv_fasta   = SAVONT_EXPORT.out.fasta
     asv_table   = SAVONT_EXPORT.out.asv
-    stats_savont = ch_stats_savont
+    // stats_savont = ch_stats_savont
 }

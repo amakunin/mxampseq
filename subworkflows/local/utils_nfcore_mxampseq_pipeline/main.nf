@@ -32,9 +32,7 @@ workflow PIPELINE_INITIALISATION {
     nextflow_cli_args //   array: List of positional nextflow CLI args
     outdir            //  string: The output directory where the results will be saved
     input             //  string: Path to input samplesheet
-    targets_setup    //  string: Path to targets setup yaml (list of targets)
-    demux_params      //  string: Extra cutadapt arguments
-    anchor_primers    // boolean: Anchor primers to read ends
+    targets_setup     //  string: Path to targets setup yaml (list of targets)
     help              // boolean: Display help message and exit
     help_full         // boolean: Show the full help message
     show_hidden       // boolean: Show hidden parameters in the help message
@@ -132,7 +130,10 @@ workflow PIPELINE_INITIALISATION {
     //
     ch_targets = channel.value(
         target_list.collectEntries { t ->
-            [(t.target): (t - 'target')]
+            def target_name = t.target
+            def target_settings = new LinkedHashMap(t)
+            target_settings.remove('target')
+            [(target_name): target_settings]
         }
     )
 
@@ -153,7 +154,6 @@ workflow PIPELINE_INITIALISATION {
     //
     channel
         .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map { meta, reads -> [ meta + [ demux_params: demux_params ], reads ] }
         .set { ch_samplesheet }
     emit:
     samplesheet = ch_samplesheet

@@ -66,7 +66,6 @@ workflow {
         params.outdir,
         params.input,
         params.targets_setup,
-        params.demux_params,
         params.help,
         params.help_full,
         params.show_hidden,

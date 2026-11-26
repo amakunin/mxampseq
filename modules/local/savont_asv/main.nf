@@ -15,7 +15,7 @@ process SAVONT_ASV {
     path("*_feature-table.tsv") , emit: asv
     path("*_final_asvs.fasta")  , emit: fasta
     path("*_final_assignments.tsv"), emit: clusters
-    tuple val(meta), path("*_stats.tsv"), emit: stats
+    // tuple val(meta), path("*_stats.tsv"), emit: stats
     path("savont_asv_*/temp/*") , emit: temp
     tuple val(meta), path("savont_asv_*"), val(sample_string), emit: output_folder
     path("*_savont.log")        , emit: log
@@ -35,8 +35,8 @@ process SAVONT_ASV {
     # adjust the naming of the samples:
     sed '1s/.*/${sample_header}/' savont_asv_${prefix}/feature-table.tsv > ${prefix}_feature-table.tsv
 
-    # output count per sample
-    savont_asv_stats.sh ${prefix}_feature-table.tsv >${prefix}_stats.tsv
+    # output count per sample - disabled for now, can be implemented by copying from ampliseq/bin
+    # savont_asv_stats.sh ${prefix}_feature-table.tsv >${prefix}_stats.tsv
 
     # copy other files to include the prefix
     cp savont_asv_${prefix}/final_asvs.fasta ${prefix}_final_asvs.fasta

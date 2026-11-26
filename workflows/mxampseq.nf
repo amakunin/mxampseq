@@ -8,7 +8,7 @@ include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pi
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_mxampseq_pipeline'
 include { ONT_PREPROCESSING      } from '../subworkflows/local/ont_preprocessing'
 include { CUTADAPT_DEMUX         } from '../modules/local/cutadapt/demux'
-include { VSEARCH_CONSENSUS       } from '../subworkflows/local/vsearch_consensus'
+include { VSEARCH_CONSENSUS      } from '../subworkflows/local/vsearch_consensus'
 include { SAVONT_CONSENSUS } from '../subworkflows/local/savont_consensus'
 
 /*

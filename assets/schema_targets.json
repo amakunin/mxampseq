@@ -17,7 +17,7 @@
             },
             "cutadapt_linked_adapters": {
                 "type": "string",
-                "pattern": "^[X^]?[ACGTRYSWKMBDHVN]+(;min_overlap=[1-9][0-9]*)?\\.{3}[ACGTRYSWKMBDHVN]+(;min_overlap=[1-9][0-9]*)?[X$]?$",
+                "pattern": "^[X^]?[ACGTRYSWKMBDHVN]+(;min_overlap=[1-9][0-9]*)?\\.{3}[ACGTRYSWKMBDHVN]+[X$]?(;min_overlap=[1-9][0-9]*)?$",
                 "errorMessage": "Linked primers are required by cutadapt demux and must be like ACTG...GCRA with optional minimum overlap (e.g., ;min_overlap=3), non-internal (X) or anchored (^ and $) requirement at ends",
                 "meta": ["cutadapt_linked_adapters"]
             },

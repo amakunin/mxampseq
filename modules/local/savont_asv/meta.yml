@@ -45,11 +45,11 @@ output:
         type: file
         description: Read to ASV assignments (TSV)
         pattern: "*_final_assignments.tsv"
-  stats:
-    - "*_stats.tsv":
-        type: file
-        description: Savont statistics (TSV)
-        pattern: "*_stats.tsv"
+  # stats:
+  #   - "*_stats.tsv":
+  #       type: file
+  #       description: Savont statistics (TSV)
+  #       pattern: "*_stats.tsv"
   temp:
     - savont_asv_*/temp/*:
         type: file
