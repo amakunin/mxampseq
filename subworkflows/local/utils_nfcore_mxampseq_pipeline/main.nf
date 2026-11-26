@@ -121,8 +121,20 @@ workflow PIPELINE_INITIALISATION {
             clustering_params: meta.clustering_params ?: '',
             fastqfilter_params: meta.fastqfilter_params ?: '',
             savont_mode: meta.savont_mode ?: 'independent',
-            savont_params: meta.savont_params ?: ''
+            savont_params: meta.savont_params ?: '',
+            sintax_ref: meta.sintax_ref ?: '',
+            sintax_params: meta.sintax_params ?: ''
         ]
+    }
+
+    // Temporarily disallow SINTAX for targets using VSEARCH consensus until ASV aggregation is implemented
+    def unsupported_sintax_targets = target_list.findAll { target ->
+        target.consensus == 'vsearch' && target.sintax_ref
+    }
+
+    if (unsupported_sintax_targets) {
+        def names = unsupported_sintax_targets.collect { it.target }.join(', ')
+        error "SINTAX is not yet implemented for targets using VSEARCH consensus: ${names}. Until VSEARCH ASV aggregation is available, set sintax_ref only for Savont consensus targets."
     }
 
     //

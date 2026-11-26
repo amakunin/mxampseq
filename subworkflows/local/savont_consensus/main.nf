@@ -27,6 +27,7 @@ workflow SAVONT_CONSENSUS {
         .map { meta, read -> tuple(meta.target, meta, read) }
         .groupTuple(by: 0)
         .map { target, metas, reads ->
+            def target_meta = metas[0]
             def sorted = [metas, reads].transpose()
                 .sort { a, b -> a[0].id <=> b[0].id }
 
@@ -39,7 +40,9 @@ workflow SAVONT_CONSENSUS {
                     id: "pooled_${target}",
                     target: target,
                     savont_mode: 'pooled',
-                    savont_params: metas[0].savont_params ?: ''
+                    savont_params: target_meta.savont_params ?: '',
+                    sintax_ref: target_meta.sintax_ref ?: '',
+                    sintax_params: target_meta.sintax_params ?: ''
                 ],
                 target_reads,
                 "ID\t${ids}",
@@ -72,12 +75,19 @@ workflow SAVONT_CONSENSUS {
         .map { target, metas, folders, sample_strings ->
             def entries = [metas, folders, sample_strings].transpose()
                 .sort { a, b -> a[0].id <=> b[0].id }
+            def target_meta = entries[0][0]
 
             def target_folders = entries.collect { _meta, folder, _sample -> folder }
             def ids = entries.collect { _meta, _folder, sample -> sample }.join(' ')
 
             [
-                [id: "independent_${target}", target: target, savont_mode: 'independent'],
+                [
+                    id: "independent_${target}",
+                    target: target,
+                    savont_mode: 'independent',
+                    sintax_ref: target_meta.sintax_ref ?: '',
+                    sintax_params: target_meta.sintax_params ?: ''
+                ],
                 target_folders,
                 ids
             ]

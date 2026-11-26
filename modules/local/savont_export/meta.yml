@@ -29,7 +29,10 @@ output:
         description: ASV count table (TSV)
         pattern: "*_feature-table.tsv"
   fasta:
-    - "*_final_asvs.fasta":
+    - - meta:
+        type: map
+        description: Groovy Map containing target information, e.g. [ id:'pooled_COI', target:'COI' ]
+      - "*_final_asvs.fasta":
         type: file
         description: ASV sequences in FASTA format
         pattern: "*_final_asvs.fasta"

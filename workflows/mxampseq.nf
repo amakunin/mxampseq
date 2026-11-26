@@ -9,7 +9,8 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_mxam
 include { ONT_PREPROCESSING      } from '../subworkflows/local/ont_preprocessing'
 include { CUTADAPT_DEMUX         } from '../modules/local/cutadapt/demux'
 include { VSEARCH_CONSENSUS      } from '../subworkflows/local/vsearch_consensus'
-include { SAVONT_CONSENSUS } from '../subworkflows/local/savont_consensus'
+include { SAVONT_CONSENSUS       } from '../subworkflows/local/savont_consensus'
+include { VSEARCH_SINTAX         } from '../modules/nf-core/vsearch/sintax/main' 
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -81,6 +82,31 @@ workflow MXAMPSEQ {
 
     VSEARCH_CONSENSUS(ch_consensus.vsearch)
     SAVONT_CONSENSUS(ch_consensus.savont)
+
+    // def ch_consensus_fastas = SAVONT_CONSENSUS.out.asv_fasta
+    //     .mix(VSEARCH_CONSENSUS.out.asv_fasta)
+
+    def ch_sintax_pairs = SAVONT_CONSENSUS.out.asv_fasta
+        .filter { meta, fasta ->
+            if (!meta.sintax_ref) {
+                return false
+            }
+            if (fasta.size() == 0) {
+                log.warn "Skipping SINTAX for target '${meta.target}': Savont exported an empty ASV FASTA (${fasta.name})"
+                return false
+            }
+            true
+        }
+        .map { meta, fasta ->
+            tuple(meta, fasta, file(meta.sintax_ref))
+        }
+
+    def ch_sintax_inputs = ch_sintax_pairs.multiMap { meta, fasta, db ->
+        query: tuple(meta, fasta)
+        reference: db
+    }
+
+    VSEARCH_SINTAX(ch_sintax_inputs.query, ch_sintax_inputs.reference)
 
     //
     // Collate and save software versions

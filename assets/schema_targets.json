@@ -63,9 +63,30 @@
                 "type": "string",
                 "default": "",
                 "pattern": "^[A-Za-z0-9 .=_-]*$",
-                "not": { "pattern": "(^|\\s)--(threads)(\\s|=|$)" },
-                "errorMessage": "savont_params may only contain letters, digits, spaces and . = _ - and must not set --threads",
+                "not": { "pattern": "(^|\\s)--(threads|single-strand)(\\s|=|$)" },
+                "errorMessage": "savont_params may only contain letters, digits, spaces and . = _ - and must not set --threads or --single-strand (the latter is added automatically)",
                 "meta": ["savont_params"]
+            },
+            "sintax_ref": {
+                "type": "string",
+                "default": "",
+                "anyOf": [
+                    { "const": "" },
+                    {
+                        "format": "file-path",
+                        "exists": true
+                    }
+                ],
+                "errorMessage": "sintax_ref must be empty or a path to an existing file",
+                "meta": ["sintax_ref"]
+            },
+            "sintax_params": {
+                "type": "string",
+                "default": "",
+                "pattern": "^[A-Za-z0-9 .=_-]*$",
+                "not": { "pattern": "(^|\\s)--(sintax|db|threads|tabbedout)(\\s|=|$)" },
+                "errorMessage": "sintax_params may only contain letters, digits, spaces and . = _ - and must not set --sintax, --db, --threads or --tabbedout",
+                "meta": ["sintax_params"]
             }
         },
         "required": ["target", "cutadapt_linked_adapters", "consensus"],

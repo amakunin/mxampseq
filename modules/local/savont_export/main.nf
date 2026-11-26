@@ -12,7 +12,7 @@ process SAVONT_EXPORT {
 
     output:
     path("*_feature-table.tsv") , emit: asv
-    path("*_final_asvs.fasta")  , emit: fasta
+    tuple val(meta), path("*_final_asvs.fasta"), emit: fasta
     path("*_savont_export.log") , emit: log
     tuple val("${task.process}"), val('savont'), eval("savont --version 2>&1 | cut -d ' ' -f 2"), topic: versions, emit: versions_savont
 
