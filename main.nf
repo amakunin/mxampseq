@@ -65,12 +65,11 @@ workflow {
         args,
         params.outdir,
         params.input,
-        params.analysis_setup,
-        params.demux_params,
-        params.anchor_primers,
+        params.targets_setup,
         params.help,
         params.help_full,
-        params.show_hidden
+        params.show_hidden,
+        params.platform
     )
 
     //

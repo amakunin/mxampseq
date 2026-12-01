@@ -1,189 +1,198 @@
 # mxampseq development milestones
 
-Planning checkpoint: 2026-11-24, based on local history through `d348f63`.
+This is an active roadmap and handoff, not a development log. Headings describe
+areas rather than execution order. Remove resolved notes alongside completed work.
+Use Git history for past changes and [AGENTS.md](AGENTS.md) for working practices.
 
-The immediate priority is learning and establishing pipeline development routines.
-Feature implementation is deferred. This document records the history, proposed
-learning milestones, agreed feature scope and unresolved decisions.
+## Development routines and environment
 
-## Historical milestones
+### Goal and agreed decisions
 
-These entries describe committed implementation, not independently verified
-scientific results or passing CI. Dates are commit dates from local Git history.
+- Establish an understandable, reproducible development and review cycle.
+- Prioritise a small end-to-end smoke test and focused tests for changed
+  behaviour over comprehensive coverage of interfaces still in development.
+- Add tests for each feature's agreed contracts as the feature is implemented.
+  Defer release-level coverage and representative full-data validation.
 
-| Date | Commit | Milestone | Evidence |
-| --- | --- | --- | --- |
-| 2026-10-06 | `af57090` | Generate the nf-core 4.1.0 template. | Entry point, initialisation/completion utilities, schemas, documentation, hooks, CI and pipeline test scaffold. |
-| 2026-10-06 | `1d37d7b` | Make initial template adjustments. | Citation/output template cleanup and module manifest changes. |
-| 2026-10-07 | `6cf3364` | Introduce core tool modules and module tests. | Local Cutadapt demultiplexing; SeqKit conversion and VSEARCH clustering/dereplication modules, tests and snapshots. |
-| 2026-10-07 | `d15414a` | Wire target demultiplexing into the workflow. | Target analysis schema, primer handling, samplesheet changes, target metadata and workflow wiring. |
-| 2026-10-14 | `4f42c71` | Add target-specific filtering and a consensus subworkflow. | Local VSEARCH FASTQ filtering and clustering; `TARGET_CONSENSUS`; per-target filtering settings. |
-| 2026-10-15 | `3cfe30b` | Correct parameter propagation and use local analysis modules. | Metadata/configuration fixes, empty-read handling, local dereplication and removal of superseded vendored analysis modules. |
-| 2026-11-24 | `d348f63` | Refine clustering outputs and introduce chimera filtering. | Consensus/UC output configuration, UCHIME3 module and consensus-subworkflow wiring. |
+### Remaining work
 
-Inspect a milestone with `git show <commit>` from the pipeline directory.
-Do not treat the existence of a test or snapshot as evidence that it passes now.
+- Establish a reproducible minimal pipeline test that checks successful
+  execution, non-empty analysis output and sample/target separation.
+- Run existing focused tests when relevant to the change, within the permissions
+  in the agent guide.
+- Learn the distinctions between runtime tools, process containers, test
+  fixtures, work directories and published results.
 
-## Development routines first
+### Observations and open questions
 
-### R1: Understand the checkout and contribution cycle
+- A reproducible pipeline-test baseline and Docker support have not been
+  established.
+- A local copy of pipeline inputs is available in `tests/data/`, but remains
+  ignored and absent from Git. Before release, select reproducible fixtures,
+  verify their provenance and decide whether to track or host them externally.
+  Consider a newer, smaller dataset that covers additional scenarios.
+- The pipeline nf-test prepares a temporary samplesheet with absolute read paths;
+  it does not verify the test profile's original relative paths from other
+  launch directories.
+- An agent-run pipeline nf-test passed with the local Conda profile and copied
+  inputs. It checks selected non-empty sample-by-target outputs and clustering
+  version reporting without snapshotting all intermediate files.
+- Valid initialisation tests warn about `modules_testdata_base_path`, injected
+  by `tests/nextflow.config` but absent from the parameter schema. Review this
+  test-only setting separately rather than broadening validation exclusions.
+- Dereplication tests retain the imported public FASTA fixture from the
+  `phyloplace` branch of `nf-core/test-datasets`, including in the stub.
+  This is an unpinned external test-data dependency, not a pipeline runtime
+  dependency. Before release, review replacement with a tracked synthetic
+  fixture or pinning to a dataset commit.
 
-- Explain the roles of the entry point, workflow, subworkflows, modules, schemas
-  and configuration using the existing demultiplexing-to-consensus path.
-- Distinguish source, test fixtures, published results and Nextflow work files.
-- Practise one small change on a topic branch based on `dev`, followed by diff
-  review and a pull request to `dev`. Do not commit feature work directly to `dev`.
-- Explain the release branch and `TEMPLATE` branch before changing either.
-- Decide conventions-only alignment versus formal Sanger ToL membership before
-  changing hosting, branding or branch names.
+## nf-core / Sanger ToL alignment
 
-Completion: the developer can trace an existing process and describe the full
-edit, validate, review and merge cycle.
+### Goal and agreed decisions
 
-### R2: Establish a reproducible development environment
+- Align with nf-core and applicable Sanger ToL conventions while retaining local
+  analysis modules for easier future replacement.
+- Formal Sanger ToL hosting and branding remain undecided.
+- MultiQC and FastQC are not requirements for the initial scope.
 
-- Identify existing environments before installing anything.
-- Record how to activate the tools and which versions match CI.
-- Use isolated test output/work directories; do not change shared system tools.
-- Learn the distinction between the Nextflow runtime and tools inside containers.
-- Select a local container engine and explain how its validation relates to CI.
+### Remaining work
 
-Observed in this session's shell: Nextflow and Singularity are on `PATH`.
-`nf-test`, `nf-core`, `prek`, `pre-commit` and Docker were not found on `PATH`.
-They may exist in inactive environments; no installation or version execution
-has been attempted.
+- Evaluate hosting, branding, MIT copyright, release branches, website
+  documentation, public small test data and farm/Seqera integration.
+- Audit local module interfaces, arguments, environments, pinned containers,
+  version reporting, metadata, stubs and focused tests.
+- Replace template documentation and test profiles with mxampseq-specific
+  content; establish small CI and representative full-data validation.
+- Review lint exclusions and CI assumptions individually.
+- Revisit the temporary `results_test/` exclusion after establishing isolated
+  end-to-end test outputs.
 
-Completion: the developer can activate the intended toolchain and run a bounded
-validation command without depending on an undocumented shell state.
+### Observations and open questions
 
-### R3: Establish the baseline before adding features
-
-- Run formatting/hook checks, nf-core lint, focused existing module tests and
-  the minimal pipeline test as separate layers.
-- Classify failures as environment problems, template leftovers, implementation
-  bugs or outdated expectations.
-- Keep fixes small and explain each failure before correcting it.
-- Check actual output shapes, sequence identities and counts, not only exit status.
-- Regenerate snapshots only after understanding an intentional output change.
-
-Known items to investigate:
-
-- The default pipeline test references a software-version filename different
-  from the filename assembled by the workflow.
-- The full-test profile still uses unrelated viralrecon input and reference
-  settings rather than an mxampseq dataset.
-- Usage documentation describes paired-end input and repeated sample rows,
-  whereas the current input schema expects unique sample IDs and one gzipped
-  reads file per sample.
+- [Usage documentation](docs/usage.md) describes paired-end input and repeated
+  sample rows, but [the input schema](assets/schema_input.json) requires unique
+  sample IDs and one gzipped reads file per sample.
+- [The full-test profile](conf/test_full.config) still references unrelated
+  viralrecon inputs/reference settings.
 - Module metadata, environments, stubs and test coverage are uneven.
-- CI includes nf-core-specific runner/integration assumptions. Its ability to
-  run in the current personal repository has not been verified.
-- Existing lint exclusions need justification, not automatic removal or expansion.
+- CI includes nf-core-specific runner/integration assumptions. Execution in the
+  current personal repository has not been verified.
+- The `conf/containers_*.config` files are generated by nf-core tools >=4.0 from
+  module `meta.yml` container metadata on every module install/update/remove,
+  and lint verifies they match. Commit them alongside `modules.json` changes and
+  never edit them by hand; the current template does not yet load them at
+  runtime.
+- User-supplied nf-core 4.1.0 lint reported unused `paramsHelp`, missing
+  `meta.yml` for both local subworkflows, template TODOs/placeholder DOI and
+  vendored utility update notices. These remain to be reviewed; update notices
+  do not automatically require upgrades.
+- The explicit `results_test/` exclusion protects early-run outputs. Reconsider
+  it once isolated end-to-end test output handling is established.
 
-Completion: a reproducible minimal baseline with understood failures resolved
-or explicitly recorded. Historical commits are not a substitute for this baseline.
+## ONT preprocessing
 
-### R4: Practise a small end-to-end change
+### Goal and agreed decisions
 
-Choose a bounded baseline correction together, preferably one that demonstrates
-configuration, an observable result and a focused test.
-
-Routine:
-
-- Define the intended behaviour and acceptance check.
-- Trace the existing implementation and identify the smallest change.
-- Write or adjust a focused test that exposes the problem.
-- Implement, validate and review the diff.
-- Update directly related documentation and changelog where appropriate.
-- Commit one logical change and submit a reviewable PR.
-
-Completion: the developer understands both the change and the evidence that it
-works. Assistance should explain the reasoning rather than implement the feature
-roadmap without the developer's participation.
-
-### R5: Evaluate standards and release routines
-
-Compare technical conventions with the additional requirements for formal
-Sanger ToL hosting: organisation ownership, branding, MIT copyright,
-`main`/`dev`/`TEMPLATE`, website documentation, public small test data and
-farm/Seqera integration.
-
-Retain local analysis modules, but align their interfaces, arguments, naming,
-environments, version reporting and tests with nf-core conventions.
-MultiQC and FastQC are not required for the initial scope.
-
-Completion: an explicit alignment decision and a small, prioritised standards
-backlog. Do not combine all standards work with scientific feature additions.
-
-## Validation ladder
-
-Candidate commands from the existing project conventions, to confirm once the
-toolchain is active, run from the pipeline directory:
-
-```bash
-git status --short --branch
-git diff
-prek run --all-files
-nf-core pipelines lint .
-nf-test test modules/local/cutadapt/demux/tests/main.nf.test --profile +singularity
-nf-test test modules/local/vsearch/dereplicate/tests/main.nf.test --profile +singularity
-nf-test test tests/default.nf.test --profile +singularity
-```
-
-These commands have not been executed in this planning session.
-Start with the smallest check covering the change. Escalate to pipeline tests
-and broader checks when the change or results require them. Run an appropriate
-Docker validation in CI before claiming Docker support.
-
-## Deferred feature scope
-
-- ONT only, with VSEARCH and Savont alternatives.
-- Multiple supported sequences with abundances; no forced single barcode.
-- Per-target consensus method and taxonomy settings in `analysis_setup`.
-- Savont supports independent sample-by-target and pooled-per-target inference.
-  Independent inference may use per-target export to consolidate identical
-  sequences across samples; this is not pooled inference.
-- Sample-level Porechop_ABI followed by Chopper, enabled by default with
-  independent skip flags, before Cutadapt target separation/primer trimming.
+- Sample-level Porechop_ABI followed by Chopper before Cutadapt target
+  separation, as an `ont_preprocessing` local subworkflow of nf-core modules.
+- Both steps enabled by default with independent `skip_porechop_abi` and
+  `skip_chopper` flags; tool arguments come from top-level `porechop_abi_params`
+  and `chopper_params` without pipeline-set tool defaults. `-q 16` is recorded
+  as an example in the test profile only.
+- Non-ONT `platform` values fail at initialisation as not implemented; the
+  parameter is kept for future expansion.
 - Report and skip low-read/empty samples and targets; fail if no usable data
   remain. Actual tool errors must not silently become skipped results.
-- Optional taxonomy with user-supplied, prepared SINTAX FASTA per target.
-- TSV summaries first; no MultiQC requirement.
 
-## Deferred implementation order
+### Remaining work
 
-| Stage | Scope | Acceptance |
-| --- | --- | --- |
-| F1 | Target schema and shared interfaces. | Validate method-specific combinations and route mixed-method targets correctly. |
-| F2 | ONT preprocessing subworkflow. | Preserve metadata; test all four skip combinations and agreed low-read handling. |
-| F3 | Savont inference/export subworkflow. | Both inference modes work without cross-target pooling or export. |
-| F4 | SINTAX taxonomy subworkflow. | Correct target/database pairing, confidence/provenance output and visible unclassified sequences. |
-| F5 | Reporting, documentation and release validation. | Consistent sequence/abundance outputs, explicit sample-by-target status, small CI and representative full-data tests. |
+- Rerun the pipeline smoke test to complete validation of the uncommitted
+  preprocessing changes:
+  `nf-test test tests/default.nf.test --profile=+conda --ci --verbose`
+  (with the agreed isolated work/cache directories). Check the empty and stub
+  samples pass through Porechop_ABI/Chopper without masking tool errors, and
+  whether `-q 16` changes which sample/target outputs remain non-empty.
+- Add counts/status reporting and agree minimum read thresholds (deferred from
+  the subworkflow implementation).
+- Validate the agreed low-read behaviour once thresholds exist.
 
-Preserve existing VSEARCH behaviour unless a scientific change is explicitly
-agreed. Standardising output representation does not make VSEARCH consensuses
-and Savont ASVs scientifically equivalent.
+### Observations and open questions
 
-## Open feature questions
-
-- How should sample-level Chopper defaults relate to target-specific quality
+- Agent-run Conda validation on macOS: all four skip combinations passed in the
+  subworkflow test, and all seven initialisation tests passed, including the
+  new unimplemented-platform rejection. The pipeline smoke test was interrupted
+  before producing a result and has not been evaluated.
+- How should sample-level Chopper settings relate to target-specific quality
   and length filters? Should existing `fastqfilter_params` affect both methods?
-  Savont requires FASTQ, so it cannot consume the current VSEARCH FASTA output.
-- What are minimum sample/target read counts and retained-sequence abundances?
-- What chimera filtering does the selected Savont version perform? Retain the
-  VSEARCH UCHIME3 path; do not add duplicate Savont filtering without evidence.
-- What are the SINTAX cutoff, rank mapping and database version/checksum rules?
-- What is the sequence-ID scope and common abundance-table format?
+- What are the minimum sample/target read counts?
+
+## Per-target consensus: existing VSEARCH and alternative Savont
+
+### Goal and agreed decisions
+
+- ONT only, with a per-target method selected in `analysis_setup`.
+- Produce multiple supported sequences with abundances; no forced single barcode.
+- Preserve existing VSEARCH behaviour unless a scientific change is agreed.
+- Support independent sample-by-target and pooled-per-target Savont inference.
+  Per-target export after independent inference may consolidate identical
+  sequences across samples; this is not pooled inference.
+- Standardised representation does not make VSEARCH consensuses and Savont ASVs
+  scientifically equivalent.
+
+### Remaining work
+
+- Extend method-specific target configuration and validation.
+- Adapt ampliseq's Savont inference/export logic without cross-target mixing.
+- Produce common representative-sequence and abundance outputs; verify both
+  inference modes.
+
+### Observations and open questions
+
+- Savont requires FASTQ, so it cannot consume the current VSEARCH FASTA output.
+- What is the minimum supporting abundance for retained sequences?
+- What chimera filtering does the selected Savont version perform? Retain
+  VSEARCH UCHIME3; do not add duplicate Savont filtering without evidence.
+- Pooled-target failures must distinguish no usable input from actual tool errors.
+
+## Per-target SINTAX taxonomy
+
+### Goal and agreed decisions
+
+- Add optional taxonomy using user-supplied, prepared SINTAX FASTA per target.
+- Borrow from ampliseq, adapting its run-wide database assumptions to targets.
+- Preserve sequence identity, confidence, database provenance and unclassified
+  results.
+
+### Remaining work
+
+- Extend target taxonomy settings and validate supplied references.
+- Add target-aware classification and result formatting.
+- Verify target/database pairing and visible unclassified sequences.
+
+### Observations and open questions
+
+- What are the default cutoff, rank mapping and database version/checksum rules?
 - Should taxonomy classify unique sequences once per target, with sample
   membership retained in the abundance table?
-- Which raw/intermediate files should be published versus retained only in work?
 
-## Reference material
+## Cross-cutting interfaces and reporting
 
-- [Contribution guide](docs/CONTRIBUTING.md)
-- [Local hooks](.pre-commit-config.yaml)
-- [nf-test configuration](nf-test.config)
-- [nf-core module standards](https://nf-co.re/docs/specifications/components/modules/general)
-- [Sanger ToL review guidance](https://pipelines.tol.sanger.ac.uk/docs/contributing/review_checklist)
-- [Sanger ToL pipeline creation](https://pipelines.tol.sanger.ac.uk/docs/contributing/create-pipeline)
-- [Sanger ToL testing guidance](https://pipelines.tol.sanger.ac.uk/docs/contributing/testing)
+### Goal and agreed decisions
+
+- Keep sample and target identity distinct from filenames.
+- Put method and taxonomy settings in `analysis_setup`.
+- Provide TSV summaries first, including empty/skipped sample-by-target outcomes.
+- Establish shared interfaces before adding downstream feature subworkflows.
+
+### Remaining work
+
+- Define sequence-ID scope and the common abundance-table format.
+- Validate mixed-method targets and method-specific setting combinations.
+- Agree published outputs versus work-only intermediates.
+- Complete reporting, usage/output documentation and tool citations.
+
+### Observations and open questions
+
+- Verify the report filename and per-process tool-version entries in the
+  reproducible pipeline test, including the absence of unrelated tools.
+- Which raw/intermediate files should be published rather than retained in work?

@@ -4,4 +4,5 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - bioconda::cutadapt=5.2 # matching https://github.com/nf-core/modules/blob/master/modules/nf-core/cutadapt/main.nf
+  - bioconda::chopper=0.14.1
+  - conda-forge::pigz=2.8

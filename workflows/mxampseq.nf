@@ -6,8 +6,11 @@
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_mxampseq_pipeline'
+include { ONT_PREPROCESSING      } from '../subworkflows/local/ont_preprocessing'
 include { CUTADAPT_DEMUX         } from '../modules/local/cutadapt/demux'
-include { TARGET_CONSENSUS       } from '../subworkflows/local/target_consensus'
+include { VSEARCH_CONSENSUS      } from '../subworkflows/local/vsearch_consensus'
+include { SAVONT_CONSENSUS       } from '../subworkflows/local/savont_consensus'
+include { VSEARCH_SINTAX         } from '../modules/nf-core/vsearch/sintax/main' 
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -28,9 +31,14 @@ workflow MXAMPSEQ {
     def ch_versions = channel.empty()
 
     //
+    // SUBWORKFLOW: sample-level adapter trimming and read filtering
+    //
+    ONT_PREPROCESSING(ch_samplesheet, params.skip_porechop_abi, params.skip_chopper)
+
+    //
     // MODULE: demultiplex each sample into targets
     //
-    CUTADAPT_DEMUX(ch_samplesheet, ch_adapters)
+    CUTADAPT_DEMUX(ONT_PREPROCESSING.out.reads, ch_adapters)
 
     //
     // One element per sample x target, the file name is <sample>.<target>.fastq.gz;
@@ -43,7 +51,7 @@ workflow MXAMPSEQ {
                 [ meta, target, fq ]
             }
         }
-        .branch { meta, target, fq ->
+        .branch { _meta, target, _fq ->
             unknown: target == 'unknown'
             targeted: true
         }
@@ -64,9 +72,41 @@ workflow MXAMPSEQ {
     // ch_target_reads.view { meta, fq -> "target meta: ${meta}" }
 
     //
-    // SUBWORKFLOW: dereplicate and cluster each sample x target into consensus sequences
+    // cluster each sample x target into consensus sequences according to the specified consensus method
     //
-    TARGET_CONSENSUS(ch_target_reads)
+    def ch_consensus = ch_target_reads.branch {
+        meta, _fq ->
+            vsearch: meta.consensus == 'vsearch'
+            savont:  meta.consensus == 'savont'
+    }
+
+    VSEARCH_CONSENSUS(ch_consensus.vsearch)
+    SAVONT_CONSENSUS(ch_consensus.savont)
+
+    def ch_consensus_fastas = SAVONT_CONSENSUS.out.asv_fasta
+        .mix(VSEARCH_CONSENSUS.out.asv_fasta)
+
+    def ch_sintax_pairs = ch_consensus_fastas
+        .filter { meta, fasta ->
+            if (!meta.sintax_ref) {
+                return false
+            }
+            if (fasta.size() == 0) {
+                log.warn "Skipping SINTAX for target '${meta.target}': ASV FASTA is empty (${fasta.name})"
+                return false
+            }
+            true
+        }
+        .map { meta, fasta ->
+            tuple(meta, fasta, file(meta.sintax_ref))
+        }
+
+    def ch_sintax_inputs = ch_sintax_pairs.multiMap { meta, fasta, db ->
+        query: tuple(meta, fasta)
+        reference: db
+    }
+
+    VSEARCH_SINTAX(ch_sintax_inputs.query, ch_sintax_inputs.reference)
 
     //
     // Collate and save software versions
@@ -97,7 +137,7 @@ workflow MXAMPSEQ {
             newLine: true
         )
     emit:
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
+    versions       = ch_collated_versions        // channel: path(software versions YAML)
 }
 
 /*
