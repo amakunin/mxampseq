@@ -37,7 +37,7 @@ workflow SAVONT_CONSENSUS {
 
             [
                 [
-                    id: "pooled_${target}",
+                    id: "savont_pooled_${target}",
                     target: target,
                     savont_mode: 'pooled',
                     savont_params: target_meta.savont_params ?: '',
@@ -82,7 +82,7 @@ workflow SAVONT_CONSENSUS {
 
             [
                 [
-                    id: "independent_${target}",
+                    id: "savont_independent_${target}",
                     target: target,
                     savont_mode: 'independent',
                     sintax_ref: target_meta.sintax_ref ?: '',
