@@ -70,14 +70,6 @@
             "sintax_ref": {
                 "type": "string",
                 "default": "",
-                "anyOf": [
-                    { "const": "" },
-                    {
-                        "format": "file-path",
-                        "exists": true
-                    }
-                ],
-                "errorMessage": "sintax_ref must be empty or a path to an existing file",
                 "meta": ["sintax_ref"]
             },
             "sintax_params": {
@@ -90,7 +82,29 @@
             }
         },
         "required": ["target", "cutadapt_linked_adapters", "consensus"],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+            {
+                "if": {
+                    "required": ["sintax_ref"],
+                    "properties": {
+                        "sintax_ref": {
+                            "type": "string",
+                            "minLength": 1
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "sintax_ref": {
+                            "format": "file-path",
+                            "exists": true,
+                            "errorMessage": "sintax_ref must point to an existing file"
+                        }
+                    }
+                }
+            }
+        ]
     },
     "allOf": [
         { "uniqueEntries": ["target"] },

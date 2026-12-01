@@ -83,16 +83,16 @@ workflow MXAMPSEQ {
     VSEARCH_CONSENSUS(ch_consensus.vsearch)
     SAVONT_CONSENSUS(ch_consensus.savont)
 
-    // def ch_consensus_fastas = SAVONT_CONSENSUS.out.asv_fasta
-    //     .mix(VSEARCH_CONSENSUS.out.asv_fasta)
+    def ch_consensus_fastas = SAVONT_CONSENSUS.out.asv_fasta
+        .mix(VSEARCH_CONSENSUS.out.asv_fasta)
 
-    def ch_sintax_pairs = SAVONT_CONSENSUS.out.asv_fasta
+    def ch_sintax_pairs = ch_consensus_fastas
         .filter { meta, fasta ->
             if (!meta.sintax_ref) {
                 return false
             }
             if (fasta.size() == 0) {
-                log.warn "Skipping SINTAX for target '${meta.target}': Savont exported an empty ASV FASTA (${fasta.name})"
+                log.warn "Skipping SINTAX for target '${meta.target}': ASV FASTA is empty (${fasta.name})"
                 return false
             }
             true

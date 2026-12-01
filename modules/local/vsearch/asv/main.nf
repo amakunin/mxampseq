@@ -22,13 +22,15 @@ process VSEARCH_ASV {
     script:
 
     """
+    # concatenate non-chimeric fasta files into a single combined.fasta file
+    # add sample IDs to the headers
     for f in ${nonchim_fasta}; do \\
-        sample="${f%.nonchimeras.fasta}"; \\
-        awk -v sample="$sample" '
+        sample="\${f%.nonchimeras.fasta}"; \\
+        awk -v sample="\$sample" '
         /^>/ {
-            sub(/[[:space:]].*$/, "")
-            sub(/$/, ";sample=" sample)
-        } { print }' "$f"; \\
+            sub(/[[:space:]].*\$/, "")
+            sub(/\$/, ";sample=" sample)
+        } { print }' "\$f"; \\
     done > combined.fasta
 
     vsearch \\
