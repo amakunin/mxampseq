@@ -1,0 +1,170 @@
+nextflow_process {
+
+    name "Test Process SAVONT_ASV"
+    script "../main.nf"
+    process "SAVONT_ASV"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_local"
+    tag "savont"
+    tag "savont/asv"
+
+    test("successful inference") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'mock_success' ],
+                    file("\$projectDir/tests/fixtures/savont/low_coverage_its2.fastq.gz", checkIfExists: true),
+                    'sample_header',
+                    'sample_success',
+                    false
+                ]
+                """
+            }
+        }
+
+        then {
+            def table = new File(process.out.asv[0].toString())
+            def fasta = new File(process.out.fasta[0].toString())
+            def assignments = new File(process.out.clusters[0].toString())
+            def log = new File(process.out.log[0].toString())
+            assertAll(
+                { assert process.success },
+                { assert process.out.status[0][0] == [ id:'mock_success' ] },
+                { assert process.out.status[0][1] == 'sample_success' },
+                { assert process.out.status[0][2] == 'success' },
+                { assert table.text == 'sample_header\nASV1\t1\n' },
+                { assert fasta.text == '>ASV1\nACGT\n' },
+                { assert assignments.text == 'read_000001\tASV1\n' },
+                { assert log.text.contains('mock Savont internal log') },
+                { assert process.out.versions_savont[0][2] == '0.8.0' }
+            )
+        }
+    }
+
+    test("known low coverage diagnostic creates empty outputs") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'mock_low_coverage' ],
+                    file("\$projectDir/tests/fixtures/savont/low_coverage_its2.fastq.gz", checkIfExists: true),
+                    'sample_header',
+                    'sample_low_coverage',
+                    false
+                ]
+                """
+            }
+        }
+
+        then {
+            def resultFiles = [
+                process.out.asv[0],
+                process.out.fasta[0],
+                process.out.clusters[0]
+            ].collect { new File(it.toString()) }
+            def log = new File(process.out.log[0].toString())
+            assertAll(
+                { assert process.success },
+                { assert process.out.status[0][0] == [ id:'mock_low_coverage' ] },
+                { assert process.out.status[0][1] == 'sample_low_coverage' },
+                { assert process.out.status[0][2] == 'skipped_low_coverage' },
+                { assert resultFiles.every { it.isFile() && it.length() == 0 } },
+                { assert log.text.contains('Less than 0.1% of SNPmers have counts > 1 in both strands and > 2 multiplicity.') },
+                { assert process.out.temp.isEmpty() }
+            )
+        }
+    }
+
+    test("no k-mers diagnostic creates empty outputs") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'mock_no_kmers' ],
+                    file("\$projectDir/tests/fixtures/savont/low_coverage_its2.fastq.gz", checkIfExists: true),
+                    'sample_header',
+                    'sample_no_kmers',
+                    false
+                ]
+                """
+            }
+        }
+
+        then {
+            def resultFiles = [
+                process.out.asv[0],
+                process.out.fasta[0],
+                process.out.clusters[0]
+            ].collect { new File(it.toString()) }
+            def log = new File(process.out.log[0].toString())
+            assertAll(
+                { assert process.success },
+                { assert process.out.status[0][0] == [ id:'mock_no_kmers' ] },
+                { assert process.out.status[0][1] == 'sample_no_kmers' },
+                { assert process.out.status[0][2] == 'skipped_no_kmers' },
+                { assert resultFiles.every { it.isFile() && it.length() == 0 } },
+                { assert log.text.contains('No k-mers found. Exiting.') },
+                { assert process.out.temp.isEmpty() }
+            )
+        }
+    }
+
+    test("unrecognised error still fails") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'mock_unexpected_error' ],
+                    file("\$projectDir/tests/fixtures/savont/low_coverage_its2.fastq.gz", checkIfExists: true),
+                    'sample_header',
+                    'sample_unexpected_error',
+                    false
+                ]
+                """
+            }
+        }
+
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('Deliberate unrelated failure') }
+            )
+        }
+    }
+
+    test("real low coverage ITS2 fixture") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    [ id:'real_its2', savont_params:'--min-read-length 300 --max-read-length 1000' ],
+                    file("\$projectDir/tests/fixtures/savont/low_coverage_its2.fastq.gz", checkIfExists: true),
+                    'sample_header',
+                    'sample_its2',
+                    false
+                ]
+                """
+            }
+        }
+
+        then {
+            def log = new File(process.out.log[0].toString())
+            assertAll(
+                { assert process.success },
+                { assert process.out.status[0][2] in ['skipped_low_coverage', 'skipped_no_kmers'] },
+                {
+                    assert log.text.contains('Less than 0.1% of SNPmers have counts > 1 in both strands and > 2 multiplicity.') ||
+                        log.text.contains('No k-mers found. Exiting.')
+                }
+            )
+        }
+    }
+}

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${1:-}" == "--version" ]]; then
+    printf 'savont 0.8.0\n'
+    exit 0
+fi
+
+if [[ "${1:-}" != "asv" ]]; then
+    printf 'Unexpected mock Savont command\n' >&2
+    exit 64
+fi
+
+command_args=("$@")
+output_dir=''
+while (($#)); do
+    if [[ "$1" == "-o" && $# -ge 2 ]]; then
+        output_dir="$2"
+        shift 2
+    else
+        shift
+    fi
+done
+
+case "$output_dir" in
+    savont_asv_mock_success)
+        mkdir -p "${output_dir}/temp"
+        printf '#OTU ID\tmock_sample\nASV1\t1\n' > "${output_dir}/feature-table.tsv"
+        printf '>ASV1\nACGT\n' > "${output_dir}/final_asvs.fasta"
+        printf 'read_000001\tASV1\n' > "${output_dir}/final_assignments.tsv"
+        printf 'mock Savont internal log\n' > "${output_dir}/savont_mock.log"
+        ;;
+    savont_asv_mock_low_coverage)
+        printf 'ERROR [savont::seq_parse] Less than 0.1%% of SNPmers have counts > 1 in both strands and > 2 multiplicity. This may indicate a problem with the input data or very low coverage. Consider using --single-strand\n' >&2
+        exit 7
+        ;;
+    savont_asv_mock_no_kmers)
+        printf 'ERROR [savont::kmer_comp] No k-mers found. Exiting.\n' >&2
+        exit 7
+        ;;
+    savont_asv_mock_unexpected_error)
+        printf 'ERROR [savont::test] Deliberate unrelated failure\n' >&2
+        exit 23
+        ;;
+    savont_asv_real_its2)
+        mock_bin_dir="$(dirname "$(readlink -f "$0")")"
+        mock_bin_prefix="${mock_bin_dir}:"
+        if [[ "$PATH" != "$mock_bin_prefix"* ]]; then
+            printf 'Mock Savont directory is not first on PATH\n' >&2
+            exit 69
+        fi
+        real_path="${PATH#"$mock_bin_prefix"}"
+        real_savont="$(PATH="$real_path" command -v savont || true)"
+        if [[ -z "$real_savont" || ! -x "$real_savont" ]]; then
+            printf 'Real Savont executable is unavailable in the container PATH\n' >&2
+            exit 69
+        fi
+        exec "${real_savont}" "${command_args[@]}"
+        ;;
+    *)
+        printf 'Unrecognised mock output directory: %s\n' "${output_dir}" >&2
+        exit 64
+        ;;
+esac

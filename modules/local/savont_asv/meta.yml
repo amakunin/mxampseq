@@ -66,6 +66,16 @@ output:
       - sample_string:
           type: string
           description: Sample names
+  status:
+    - - meta:
+          type: map
+          description: Groovy Map containing sample information, e.g. [ id:'test' ]
+      - sample_string:
+          type: string
+          description: Sample names
+      - status:
+          type: string
+          description: ASV inference status, success, skipped_low_coverage or skipped_no_kmers
   log:
     - "*_savont.log":
         type: file
