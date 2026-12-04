@@ -73,9 +73,10 @@ output:
       - sample_string:
           type: string
           description: Sample names
-      - status:
-          type: string
-          description: ASV inference status, success, skipped_low_coverage or skipped_no_kmers
+      - savont_status.txt:
+          type: file
+          description: ASV inference status file containing success, skipped_low_coverage or skipped_no_kmers
+          pattern: "savont_status.txt"
   log:
     - "*_savont.log":
         type: file

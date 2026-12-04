@@ -31,11 +31,12 @@ nextflow_process {
             def fasta = new File(process.out.fasta[0].toString())
             def assignments = new File(process.out.clusters[0].toString())
             def log = new File(process.out.log[0].toString())
+            def statusFile = new File(process.out.status[0][2].toString())
             assertAll(
                 { assert process.success },
                 { assert process.out.status[0][0] == [ id:'mock_success' ] },
                 { assert process.out.status[0][1] == 'sample_success' },
-                { assert process.out.status[0][2] == 'success' },
+                { assert statusFile.text.trim() == 'success' },
                 { assert table.text == 'sample_header\nASV1\t1\n' },
                 { assert fasta.text == '>ASV1\nACGT\n' },
                 { assert assignments.text == 'read_000001\tASV1\n' },
@@ -68,11 +69,12 @@ nextflow_process {
                 process.out.clusters[0]
             ].collect { new File(it.toString()) }
             def log = new File(process.out.log[0].toString())
+            def statusFile = new File(process.out.status[0][2].toString())
             assertAll(
                 { assert process.success },
                 { assert process.out.status[0][0] == [ id:'mock_low_coverage' ] },
                 { assert process.out.status[0][1] == 'sample_low_coverage' },
-                { assert process.out.status[0][2] == 'skipped_low_coverage' },
+                { assert statusFile.text.trim() == 'skipped_low_coverage' },
                 { assert resultFiles.every { it.isFile() && it.length() == 0 } },
                 { assert log.text.contains('Less than 0.1% of SNPmers have counts > 1 in both strands and > 2 multiplicity.') },
                 { assert process.out.temp.isEmpty() }
@@ -103,11 +105,12 @@ nextflow_process {
                 process.out.clusters[0]
             ].collect { new File(it.toString()) }
             def log = new File(process.out.log[0].toString())
+            def statusFile = new File(process.out.status[0][2].toString())
             assertAll(
                 { assert process.success },
                 { assert process.out.status[0][0] == [ id:'mock_no_kmers' ] },
                 { assert process.out.status[0][1] == 'sample_no_kmers' },
-                { assert process.out.status[0][2] == 'skipped_no_kmers' },
+                { assert statusFile.text.trim() == 'skipped_no_kmers' },
                 { assert resultFiles.every { it.isFile() && it.length() == 0 } },
                 { assert log.text.contains('No k-mers found. Exiting.') },
                 { assert process.out.temp.isEmpty() }
@@ -157,9 +160,10 @@ nextflow_process {
 
         then {
             def log = new File(process.out.log[0].toString())
+            def statusFile = new File(process.out.status[0][2].toString())
             assertAll(
                 { assert process.success },
-                { assert process.out.status[0][2] in ['skipped_low_coverage', 'skipped_no_kmers'] },
+                { assert statusFile.text.trim() in ['skipped_low_coverage', 'skipped_no_kmers'] },
                 {
                     assert log.text.contains('Less than 0.1% of SNPmers have counts > 1 in both strands and > 2 multiplicity.') ||
                         log.text.contains('No k-mers found. Exiting.')

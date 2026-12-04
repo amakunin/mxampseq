@@ -19,7 +19,7 @@ process SAVONT_ASV {
     path ("savont_asv_*/temp/*"), optional: true, emit: temp
     tuple val(meta), path("savont_asv_*"), val(sample_string), emit: output_folder
     path ("*_savont.log"), emit: log
-    tuple val(meta), val(sample_string), eval("cat savont_status.txt"), emit: status
+    tuple val(meta), val(sample_string), path("savont_status.txt"), emit: status
     tuple val("${task.process}"), val('savont'), eval("savont --version 2>&1 | cut -d ' ' -f 2"), topic: versions, emit: versions_savont
 
     script:
